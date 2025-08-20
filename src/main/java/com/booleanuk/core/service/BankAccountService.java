@@ -4,6 +4,7 @@ import com.booleanuk.core.dto.CreateAccountRequestDto;
 import com.booleanuk.core.dto.CreateAccountResponseDto;
 import com.booleanuk.core.dto.TransactionRequestDto;
 import com.booleanuk.core.dto.TransactionResponseDto;
+import com.booleanuk.core.enums.TransactionType;
 import com.booleanuk.core.model.BankAccount;
 import com.booleanuk.core.model.Transaction;
 import com.booleanuk.core.repository.IBankAccountRepository;
@@ -47,8 +48,9 @@ public class BankAccountService {
                 .findBankAccountById(transactionRequestDto.accountId())
                 .getTransactions().size() + 1;
 
-        BankAccount account = bankAccountRepository.findBankAccountById(transactionRequestDto.accountId());
-        account.setBalance(account.getBalance().add(transactionRequestDto.amount()));
+        // Not used since started working on extension:
+        // BankAccount account = bankAccountRepository.findBankAccountById(transactionRequestDto.accountId());
+        // account.setBalance(account.getBalance().add(transactionRequestDto.amount()));
 
         bankAccountRepository.saveTransaction(transactionRequestDto.accountId(),
                 new Transaction(
@@ -71,9 +73,19 @@ public class BankAccountService {
     }
 
     public TransactionResponseDto withdraw(TransactionRequestDto transactionRequestDto) {
-        BigDecimal currentBalance = bankAccountRepository.
-                findBankAccountById(transactionRequestDto.accountId())
-                .getBalance();
+        // BigDecimal currentBalance = bankAccountRepository.findBankAccountById(transactionRequestDto.accountId()).getBalance();
+
+        BigDecimal currentBalance = BigDecimal.valueOf(0);
+        BankAccount account = bankAccountRepository.findBankAccountById(transactionRequestDto.accountId());
+        List<Transaction> transactions = account.getTransactions();
+        for (Transaction t : transactions) {
+            if (t.getTransactionType().equals(TransactionType.DEPOSIT)) {
+                currentBalance = currentBalance.add(t.getAmount());
+            } else if (t.getTransactionType().equals(TransactionType.WITHDRAW)) {
+                currentBalance = currentBalance.subtract(t.getAmount());
+            }
+        }
+
         if (currentBalance.doubleValue() < transactionRequestDto.amount().doubleValue()) {
             return new TransactionResponseDto(
                     false,
@@ -89,8 +101,9 @@ public class BankAccountService {
                     .findBankAccountById(transactionRequestDto.accountId())
                     .getTransactions().size() + 1;
 
-            BankAccount account = bankAccountRepository.findBankAccountById(transactionRequestDto.accountId());
-            account.setBalance(currentBalance.subtract(transactionRequestDto.amount()));
+            // Not used since started working on extension:
+            // BankAccount account = bankAccountRepository.findBankAccountById(transactionRequestDto.accountId());
+            // account.setBalance(currentBalance.subtract(transactionRequestDto.amount()));
 
             bankAccountRepository.saveTransaction(account.getId(),
                     new Transaction(

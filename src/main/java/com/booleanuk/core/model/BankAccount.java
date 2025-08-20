@@ -9,7 +9,7 @@ import java.util.List;
 public class BankAccount {
     private int id;
     private AccountType accountType;
-    private BigDecimal balance;
+    private BigDecimal balance; // not used since started working on extension
     private int userId;
     List<Transaction> transactions;
 

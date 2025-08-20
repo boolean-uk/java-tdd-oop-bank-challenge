@@ -1,5 +1,6 @@
 package com.booleanuk.core.dto;
 
+import com.booleanuk.core.enums.AccountType;
 import com.booleanuk.core.enums.TransactionType;
 
 import java.math.BigDecimal;

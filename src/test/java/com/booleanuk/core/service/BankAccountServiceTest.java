@@ -1,4 +1,4 @@
-package com.booleanuk.core;
+package com.booleanuk.core.service;
 
 import com.booleanuk.core.dto.CreateAccountRequestDto;
 import com.booleanuk.core.dto.CreateAccountResponseDto;
@@ -8,7 +8,6 @@ import com.booleanuk.core.enums.AccountType;
 import com.booleanuk.core.enums.TransactionType;
 import com.booleanuk.core.repository.BankAccountRepositoryStub;
 import com.booleanuk.core.repository.IBankAccountRepository;
-import com.booleanuk.core.service.BankAccountService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -33,9 +32,9 @@ public class BankAccountServiceTest {
                 CreateAccountResponseDto result = service.createAccount(request);
                 assertNotNull(result);
                 assertTrue(result.success());
-                assertEquals("Current account created", result.message());
+                assertEquals("Account created", result.message());
                 assertEquals(1, result.userId());
-                assertEquals("Current", result.accountType());
+                assertEquals("CURRENT", result.accountType());
         }
 
         @Test
@@ -44,9 +43,9 @@ public class BankAccountServiceTest {
                 CreateAccountResponseDto result = service.createAccount(request);
                 assertNotNull(result);
                 assertTrue(result.success());
-                assertEquals("Savings account created", result.message());
+                assertEquals("Account created", result.message());
                 assertEquals(1, result.userId());
-                assertEquals("Savings", result.accountType());
+                assertEquals("SAVINGS", result.accountType());
         }
 
         @Test
@@ -56,9 +55,9 @@ public class BankAccountServiceTest {
                 TransactionRequestDto deposit = new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(100), TransactionType.DEPOSIT, LocalDate.now());
                 TransactionResponseDto result = service.deposit(deposit);
                 assertTrue(result.success());
-                assertEquals("Deposition into current account", result.message());
-                assertEquals("Current", result.accountType());
-                assertEquals("Deposit", result.transactionType());
+                assertEquals("Deposit successful", result.message());
+                assertEquals("CURRENT", result.accountType());
+                assertEquals("DEPOSIT", result.transactionType());
                 assertEquals(BigDecimal.valueOf(100), result.amount());
         }
 
@@ -69,9 +68,9 @@ public class BankAccountServiceTest {
                 TransactionRequestDto deposit = new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(100), TransactionType.DEPOSIT, LocalDate.now());
                 TransactionResponseDto result = service.deposit(deposit);
                 assertTrue(result.success());
-                assertEquals("Deposition into current account", result.message());
-                assertEquals("Savings", result.accountType());
-                assertEquals("Deposit", result.transactionType());
+                assertEquals("Deposit successful", result.message());
+                assertEquals("SAVINGS", result.accountType());
+                assertEquals("DEPOSIT", result.transactionType());
                 assertEquals(BigDecimal.valueOf(100), result.amount());
         }
 
@@ -83,8 +82,8 @@ public class BankAccountServiceTest {
                 TransactionResponseDto result = service.withdraw(withdraw);
                 assertFalse(result.success());
                 assertEquals("Insufficient funds", result.message());
-                assertEquals("Current", result.accountType());
-                assertEquals("Withdraw", result.transactionType());
+                assertEquals("CURRENT", result.accountType());
+                assertEquals("WITHDRAW", result.transactionType());
                 assertEquals(BigDecimal.valueOf(0), result.amount());
         }
 
@@ -96,8 +95,8 @@ public class BankAccountServiceTest {
                 TransactionResponseDto result = service.withdraw(withdraw);
                 assertFalse(result.success());
                 assertEquals("Insufficient funds", result.message());
-                assertEquals("Savings", result.accountType());
-                assertEquals("Withdraw", result.transactionType());
+                assertEquals("SAVINGS", result.accountType());
+                assertEquals("WITHDRAW", result.transactionType());
                 assertEquals(BigDecimal.valueOf(0), result.amount());
         }
 
@@ -109,6 +108,9 @@ public class BankAccountServiceTest {
                 TransactionRequestDto withdraw = new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(50), TransactionType.WITHDRAW, LocalDate.now());
                 TransactionResponseDto result = service.withdraw(withdraw);
                 assertTrue(result.success());
+                assertEquals("Withdraw successful", result.message());
+                assertEquals("CURRENT", result.accountType());
+                assertEquals("WITHDRAW", result.transactionType());
                 assertEquals(BigDecimal.valueOf(50), result.amount());
         }
 
@@ -120,6 +122,9 @@ public class BankAccountServiceTest {
                 TransactionRequestDto withdraw = new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(75), TransactionType.WITHDRAW, LocalDate.now());
                 TransactionResponseDto result = service.withdraw(withdraw);
                 assertTrue(result.success());
+                assertEquals("Withdraw successful", result.message());
+                assertEquals("SAVINGS", result.accountType());
+                assertEquals("WITHDRAW", result.transactionType());
                 assertEquals(BigDecimal.valueOf(75), result.amount());
         }
 

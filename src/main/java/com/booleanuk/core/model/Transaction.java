@@ -7,15 +7,15 @@ import java.time.LocalDate;
 
 public class Transaction {
     private int id;
-    private TransactionType transactionType;
     private BigDecimal amount;
+    private TransactionType transactionType;
     private LocalDate date;
 
     // Constructors
-    public Transaction(int id, TransactionType transactionType, BigDecimal amount, LocalDate date) {
+    public Transaction(int id, BigDecimal amount, TransactionType transactionType, LocalDate date) {
         this.id = id;
-        this.transactionType = transactionType;
         this.amount = amount;
+        this.transactionType = transactionType;
         this.date = date;
     }
 

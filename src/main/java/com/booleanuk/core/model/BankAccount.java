@@ -3,12 +3,15 @@ package com.booleanuk.core.model;
 import com.booleanuk.core.enums.AccountType;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 public class BankAccount {
     private int id;
     private AccountType accountType;
     private BigDecimal balance;
     private int userId;
+    List<Transaction> transactions;
 
     // Constructors
     public BankAccount(int id, AccountType accountType, BigDecimal balance, int userId) {
@@ -16,6 +19,7 @@ public class BankAccount {
         this.accountType = accountType;
         this.balance = balance;
         this.userId = userId;
+        transactions = new ArrayList<>();
     }
 
     // Getters & setters
@@ -49,5 +53,13 @@ public class BankAccount {
 
     public void setUserId(int userId) {
         this.userId = userId;
+    }
+
+    public List<Transaction> getTransactions() {
+        return transactions;
+    }
+
+    public void setTransactions(List<Transaction> transactions) {
+        this.transactions = transactions;
     }
 }

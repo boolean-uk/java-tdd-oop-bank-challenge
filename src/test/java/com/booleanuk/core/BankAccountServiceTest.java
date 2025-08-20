@@ -1,0 +1,205 @@
+package com.booleanuk.core;
+
+import com.booleanuk.core.dto.CreateAccountRequestDto;
+import com.booleanuk.core.dto.CreateAccountResponseDto;
+import com.booleanuk.core.dto.TransactionRequestDto;
+import com.booleanuk.core.dto.TransactionResponseDto;
+import com.booleanuk.core.enums.AccountType;
+import com.booleanuk.core.enums.TransactionType;
+import com.booleanuk.core.repository.BankAccountRepositoryStub;
+import com.booleanuk.core.repository.IBankAccountRepository;
+import com.booleanuk.core.service.BankAccountService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+public class BankAccountServiceTest {
+        private IBankAccountRepository repository;
+        private BankAccountService service;
+
+        @BeforeEach
+        void setUp() {
+                repository = new BankAccountRepositoryStub();
+                service = new BankAccountService(repository);
+        }
+
+        @Test
+        void customerCreatesNewCurrentAccount() {
+                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.CURRENT);
+                CreateAccountResponseDto result = service.createAccount(request);
+                assertNotNull(result);
+                assertTrue(result.success());
+                assertEquals("Current account created", result.message());
+                assertEquals(1, result.userId());
+                assertEquals("Current", result.accountType());
+        }
+
+        @Test
+        void customerCreatesNewSavingsAccount() {
+                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.SAVINGS);
+                CreateAccountResponseDto result = service.createAccount(request);
+                assertNotNull(result);
+                assertTrue(result.success());
+                assertEquals("Savings account created", result.message());
+                assertEquals(1, result.userId());
+                assertEquals("Savings", result.accountType());
+        }
+
+        @Test
+        void customerDepositsMoneyIntoCurrentAccount() {
+                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.CURRENT);
+                CreateAccountResponseDto account = service.createAccount(request);
+                TransactionRequestDto deposit = new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(100), TransactionType.DEPOSIT, LocalDate.now());
+                TransactionResponseDto result = service.deposit(deposit);
+                assertTrue(result.success());
+                assertEquals("Deposition into current account", result.message());
+                assertEquals("Current", result.accountType());
+                assertEquals("Deposit", result.transactionType());
+                assertEquals(BigDecimal.valueOf(100), result.amount());
+        }
+
+        @Test
+        void customerDepositsMoneyIntoSavingsAccount() {
+                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.SAVINGS);
+                CreateAccountResponseDto account = service.createAccount(request);
+                TransactionRequestDto deposit = new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(100), TransactionType.DEPOSIT, LocalDate.now());
+                TransactionResponseDto result = service.deposit(deposit);
+                assertTrue(result.success());
+                assertEquals("Deposition into current account", result.message());
+                assertEquals("Savings", result.accountType());
+                assertEquals("Deposit", result.transactionType());
+                assertEquals(BigDecimal.valueOf(100), result.amount());
+        }
+
+        @Test
+        void customerTriesToWithdrawMoreFundsThanTheyHaveFromCurrent() {
+                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.CURRENT);
+                CreateAccountResponseDto account = service.createAccount(request);
+                TransactionRequestDto withdraw = new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(1000), TransactionType.WITHDRAW, LocalDate.now());
+                TransactionResponseDto result = service.withdraw(withdraw);
+                assertFalse(result.success());
+                assertEquals("Insufficient funds", result.message());
+                assertEquals("Current", result.accountType());
+                assertEquals("Withdraw", result.transactionType());
+                assertEquals(BigDecimal.valueOf(0), result.amount());
+        }
+
+        @Test
+        void customerTriesToWithdrawMoreFundsThanTheyHaveFromSavings() {
+                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.SAVINGS);
+                CreateAccountResponseDto account = service.createAccount(request);
+                TransactionRequestDto withdraw = new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(1000), TransactionType.WITHDRAW, LocalDate.now());
+                TransactionResponseDto result = service.withdraw(withdraw);
+                assertFalse(result.success());
+                assertEquals("Insufficient funds", result.message());
+                assertEquals("Savings", result.accountType());
+                assertEquals("Withdraw", result.transactionType());
+                assertEquals(BigDecimal.valueOf(0), result.amount());
+        }
+
+        @Test
+        void customerWithdrawsFromCurrentAccount() {
+                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.CURRENT);
+                CreateAccountResponseDto account = service.createAccount(request);
+                service.deposit(new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(100), TransactionType.DEPOSIT, LocalDate.now()));
+                TransactionRequestDto withdraw = new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(50), TransactionType.WITHDRAW, LocalDate.now());
+                TransactionResponseDto result = service.withdraw(withdraw);
+                assertTrue(result.success());
+                assertEquals(BigDecimal.valueOf(50), result.amount());
+        }
+
+        @Test
+        void customerWithdrawsFromSavingsAccount() {
+                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.SAVINGS);
+                CreateAccountResponseDto account = service.createAccount(request);
+                service.deposit(new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(100), TransactionType.DEPOSIT, LocalDate.now()));
+                TransactionRequestDto withdraw = new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(75), TransactionType.WITHDRAW, LocalDate.now());
+                TransactionResponseDto result = service.withdraw(withdraw);
+                assertTrue(result.success());
+                assertEquals(BigDecimal.valueOf(75), result.amount());
+        }
+
+        @Test
+        void customerGeneratesBankStatementFromCurrentAccount() {
+                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.CURRENT);
+                CreateAccountResponseDto account = service.createAccount(request);
+                service.deposit(
+                        new TransactionRequestDto(
+                                1,
+                                BigDecimal.valueOf(1000),
+                                TransactionType.DEPOSIT,
+                                LocalDate.of(2012, 1, 10)
+                        )
+                );
+                service.deposit(
+                        new TransactionRequestDto(
+                                1,
+                                BigDecimal.valueOf(2000),
+                                TransactionType.DEPOSIT,
+                                LocalDate.of(2012, 1, 13)
+                        )
+                );
+                service.deposit(
+                        new TransactionRequestDto(
+                                1,
+                                BigDecimal.valueOf(500),
+                                TransactionType.WITHDRAW,
+                                LocalDate.of(2012, 1, 14)
+                        )
+                );
+
+                String statement = service.generateBankAccountStatement(account.accountId());
+                String expected = """
+                    date       || credit  || debit  || balance
+                    14/01/2012 ||         || 500.00 || 2500.00
+                    13/01/2012 || 2000.00 ||        || 3000.00
+                    10/01/2012 || 1000.00 ||        || 1000.00
+                    """;
+                assertEquals(expected, statement);
+        }
+
+        @Test
+        void customerGeneratesBankStatementFromSavingsAccount() {
+                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.SAVINGS);
+                CreateAccountResponseDto account = service.createAccount(request);
+                service.deposit(
+                        new TransactionRequestDto(
+                                1,
+                                BigDecimal.valueOf(1000),
+                                TransactionType.DEPOSIT,
+                                LocalDate.of(2012, 1, 10)
+                        )
+                );
+                service.deposit(
+                        new TransactionRequestDto(
+                                1,
+                                BigDecimal.valueOf(2000),
+                                TransactionType.DEPOSIT,
+                                LocalDate.of(2012, 1, 13)
+                        )
+                );
+                service.deposit(
+                        new TransactionRequestDto(
+                                1,
+                                BigDecimal.valueOf(500),
+                                TransactionType.WITHDRAW,
+                                LocalDate.of(2012, 1, 14)
+                        )
+                );
+
+                String statement = service.generateBankAccountStatement(account.accountId());
+                String expected = """
+                    date       || credit  || debit  || balance
+                    14/01/2012 ||         || 500.00 || 2500.00
+                    13/01/2012 || 2000.00 ||        || 3000.00
+                    10/01/2012 || 1000.00 ||        || 1000.00
+                    """;
+                assertEquals(expected, statement);
+        }
+
+
+}

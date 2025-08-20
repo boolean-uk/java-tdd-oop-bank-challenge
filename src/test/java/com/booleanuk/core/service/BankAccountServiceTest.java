@@ -207,4 +207,99 @@ public class BankAccountServiceTest {
         }
 
 
+        // Extensions
+        @Test
+        void customerRequestsOverdraftOnCurrentAccount() {
+                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.CURRENT);
+                CreateAccountResponseDto account = service.createAccount(request);
+                TransactionRequestDto overdraftRequest = new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(500), TransactionType.WITHDRAW, LocalDate.now());
+                TransactionResponseDto result = service.withdraw(overdraftRequest);
+                assertFalse(result.success());
+                assertEquals("Insufficient funds", result.message());
+                assertEquals("CURRENT", result.accountType());
+                assertEquals("WITHDRAW", result.transactionType());
+                assertEquals(BigDecimal.valueOf(0), result.amount());
+                assertTrue(result.overdraftRequest());
+        }
+
+        @Test
+        void customerRequestsOverdraftOnSavingsAccount() {
+                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.SAVINGS);
+                CreateAccountResponseDto account = service.createAccount(request);
+                TransactionRequestDto overdraftRequest = new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(500), TransactionType.WITHDRAW, LocalDate.now());
+                TransactionResponseDto result = service.withdraw(overdraftRequest);
+                assertFalse(result.success());
+                assertEquals("Insufficient funds", result.message());
+                assertEquals("SAVINGS", result.accountType());
+                assertEquals("WITHDRAW", result.transactionType());
+                assertEquals(BigDecimal.valueOf(0), result.amount());
+                assertTrue(result.overdraftRequest());
+        }
+
+        @Test
+        void managerApprovesOverdraftRequest() {
+                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.CURRENT);
+                CreateAccountResponseDto account = service.createAccount(request);
+                TransactionRequestDto overdraftRequest = new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(500), TransactionType.WITHDRAW, LocalDate.now());
+                TransactionResponseDto result = service.withdraw(overdraftRequest);
+                assertFalse(result.success());
+                assertEquals("Insufficient funds", result.message());
+                assertTrue(result.overdraftRequest());
+
+                // Approve the overdraft request
+                var reviewResult = service.reviewOverdraftRequest(1, true);
+                assertTrue(reviewResult.approved());
+                assertEquals("Overdraft approved", reviewResult.message());
+        }
+
+        @Test
+        void managerRejectsOverdraftRequest() {
+                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.CURRENT);
+                CreateAccountResponseDto account = service.createAccount(request);
+                TransactionRequestDto overdraftRequest = new TransactionRequestDto(account.accountId(), BigDecimal.valueOf(500), TransactionType.WITHDRAW, LocalDate.now());
+                TransactionResponseDto result = service.withdraw(overdraftRequest);
+                assertFalse(result.success());
+                assertEquals("Insufficient funds", result.message());
+                assertTrue(result.overdraftRequest());
+
+                // Reject the overdraft request
+                var reviewResult = service.reviewOverdraftRequest(1, false);
+                assertFalse(reviewResult.approved());
+                assertEquals("Overdraft rejected", reviewResult.message());
+        }
+
+//        @Test
+//        void sendSms() {
+//                CreateAccountRequestDto request = new CreateAccountRequestDto(1, AccountType.SAVINGS);
+//                CreateAccountResponseDto account = service.createAccount(request);
+//                service.deposit(
+//                        new TransactionRequestDto(
+//                                1,
+//                                BigDecimal.valueOf(1000),
+//                                TransactionType.DEPOSIT,
+//                                LocalDate.of(2012, 1, 10)
+//                        )
+//                );
+//                service.deposit(
+//                        new TransactionRequestDto(
+//                                1,
+//                                BigDecimal.valueOf(2000),
+//                                TransactionType.DEPOSIT,
+//                                LocalDate.of(2012, 1, 13)
+//                        )
+//                );
+//                service.deposit(
+//                        new TransactionRequestDto(
+//                                1,
+//                                BigDecimal.valueOf(500),
+//                                TransactionType.WITHDRAW,
+//                                LocalDate.of(2012, 1, 14)
+//                        )
+//                );
+//
+//                // Sending sms worked!
+//                service.sendBankStatementSms(account.accountId(), "+46704320616");
+//                assertTrue(true);
+//        }
+
 }

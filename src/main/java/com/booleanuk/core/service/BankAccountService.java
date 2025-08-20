@@ -1,11 +1,12 @@
 package com.booleanuk.core.service;
 
-import com.booleanuk.core.dto.CreateAccountRequestDto;
-import com.booleanuk.core.dto.CreateAccountResponseDto;
-import com.booleanuk.core.dto.TransactionRequestDto;
-import com.booleanuk.core.dto.TransactionResponseDto;
+import com.twilio.Twilio;
+import com.twilio.rest.api.v2010.account.Message;
+
+import com.booleanuk.core.dto.*;
 import com.booleanuk.core.enums.TransactionType;
 import com.booleanuk.core.model.BankAccount;
+import com.booleanuk.core.model.OverdraftRequest;
 import com.booleanuk.core.model.Transaction;
 import com.booleanuk.core.repository.IBankAccountRepository;
 
@@ -17,6 +18,15 @@ import java.util.Locale;
 
 public class BankAccountService {
     private IBankAccountRepository bankAccountRepository = null;
+
+    // Twilio
+    private static final String ACCOUNT_SID = ""; // removed because push not allowed
+    private static final String AUTH_TOKEN = ""; // removed because push not allowed
+    private static final String FROM_NUMBER = ""; // removed because push not allowed
+
+    static {
+        Twilio.init(ACCOUNT_SID, AUTH_TOKEN);
+    }
 
     // Constructors
     public BankAccountService(IBankAccountRepository bankAccountRepository) {
@@ -68,7 +78,8 @@ public class BankAccountService {
                 bankAccountRepository.findBankAccountById(transactionRequestDto.accountId()).getAccountType().toString(),
                 transactionRequestDto.transactionType().toString(),
                 transactionRequestDto.amount(),
-                transactionRequestDto.date()
+                transactionRequestDto.date(),
+                false
         );
     }
 
@@ -87,6 +98,17 @@ public class BankAccountService {
         }
 
         if (currentBalance.doubleValue() < transactionRequestDto.amount().doubleValue()) {
+
+            int overdraftId = bankAccountRepository.getOverdraftRequests().size() + 1;
+
+            bankAccountRepository.addOverdraftRequest(
+                    new OverdraftRequest(
+                            overdraftId,
+                            transactionRequestDto.accountId(),
+                            transactionRequestDto.amount()
+                    )
+            );
+
             return new TransactionResponseDto(
                     false,
                     "Insufficient funds",
@@ -94,7 +116,8 @@ public class BankAccountService {
                     bankAccountRepository.findBankAccountById(transactionRequestDto.accountId()).getAccountType().toString(),
                     transactionRequestDto.transactionType().toString(),
                     BigDecimal.valueOf(0),
-                    transactionRequestDto.date()
+                    transactionRequestDto.date(),
+                    true
             );
         } else {
             int transactionId = bankAccountRepository
@@ -121,7 +144,8 @@ public class BankAccountService {
                     account.getAccountType().toString(),
                     transactionRequestDto.transactionType().toString().toUpperCase(Locale.ROOT),
                     transactionRequestDto.amount(),
-                    transactionRequestDto.date()
+                    transactionRequestDto.date(),
+                    false
             );
         }
     }
@@ -157,6 +181,38 @@ public class BankAccountService {
         }
 
         return sb.toString();
+    }
+
+    public ReviewOverdraftResponseDto reviewOverdraftRequest(int overdraftId, boolean approve) {
+        OverdraftRequest overdraftRequest = bankAccountRepository.getOverdraftRequestById(overdraftId);
+        BankAccount account = bankAccountRepository.findBankAccountById(overdraftRequest.getAccountId());
+
+        if (approve) {
+            // Approve the overdraft request
+            int transactionId = account.getTransactions().size() + 1;
+            bankAccountRepository.saveTransaction(account.getId(),
+                    new Transaction(
+                            transactionId,
+                            overdraftRequest.getAmount(),
+                            TransactionType.OVERDRAFT,
+                            java.time.LocalDate.now()
+                    )
+            );
+            return new ReviewOverdraftResponseDto(true, "Overdraft approved", overdraftRequest.getAccountId(), overdraftRequest.getAmount());
+        } else {
+            // Reject the overdraft request
+            return new ReviewOverdraftResponseDto(false, "Overdraft rejected", overdraftRequest.getAccountId(), BigDecimal.ZERO);
+        }
+    }
+
+    public void sendBankStatementSms(int accountId, String toPhoneNumber) {
+        String statement = generateBankAccountStatement(accountId);
+
+        Message.creator(
+                new com.twilio.type.PhoneNumber(toPhoneNumber),
+                new com.twilio.type.PhoneNumber(FROM_NUMBER),
+                statement
+        ).create();
     }
 }
 

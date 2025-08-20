@@ -2,5 +2,6 @@ package com.booleanuk.core.enums;
 
 public enum TransactionType {
     DEPOSIT,
-    WITHDRAW
+    WITHDRAW,
+    OVERDRAFT,
 }

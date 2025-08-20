@@ -18,6 +18,7 @@ dependencies {
     }
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine")
     testRuntimeOnly("org.junit.vintage:junit-vintage-engine")
+    implementation 'com.twilio.sdk:twilio:8.31.1'
 }
 
 test {
